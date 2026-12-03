@@ -66,6 +66,7 @@ class CicloOrdenTests(APITestCase):
         self.ana.post(f"/api/ordenes/{orden_ana['id']}/pagar/")  # se lleva las 2 unidades
         resp = self.beto.post(f"/api/ordenes/{orden_beto['id']}/pagar/")
         self.assertEqual(resp.status_code, 409)
+        self.assertEqual(resp.data["faltantes"][0]["disponible"], 0)
         self.assertEqual(Orden.objects.get(pk=orden_beto["id"]).estado, "PENDIENTE")
         self.assertEqual(self.stock(), 0)
 

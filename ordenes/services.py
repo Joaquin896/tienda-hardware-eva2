@@ -43,6 +43,13 @@ class StockInsuficiente(APIException):
     default_code = "stock_insuficiente"
     default_detail = "Stock insuficiente: la transacción fue rechazada."
 
+    def __init__(self, detail=None, code=None):
+        super().__init__(detail, code)
+        # APIException convierte todo a texto; se conserva el dict original
+        # para que "solicitado" y "disponible" lleguen como números en el JSON.
+        if isinstance(detail, dict):
+            self.detail = detail
+
 
 class TransicionInvalida(APIException):
     status_code = status.HTTP_409_CONFLICT

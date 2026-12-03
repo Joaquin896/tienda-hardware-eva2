@@ -3,8 +3,12 @@
 Proyecto 1 (Retail). Backend con **Django REST Framework + PostgreSQL**, autenticación **JWT con claim de rol**,
 **carro de compras persistente**, **checkout con control transaccional de stock**, **django-filter** y **Swagger/OpenAPI**.
 
+**Alumno:** Joaquin Alfredo Figueroa Aguilera · **Sección:** IEC-N4-C1 · **Año:** 2026
+
 | | |
 |---|---|
+| Demo en AWS | http://184.194.147.128/ · Swagger: http://184.194.147.128/api/docs/ (disponible mientras el Learner Lab está iniciado) |
+| Usuarios demo | `admin_ti` (Administrador de TI) · `cliente1`, `cliente2` (Cliente). Contraseñas en AWS SSM `/tienda/seed_*_password` |
 | Proyecto Django | `tienda_hardware` |
 | Apps | `usuarios` (rol + JWT) · `catalogo` (categorías/productos) · `carro` (carro persistente) · `ordenes` (checkout, pago, estados) |
 | Base de datos | PostgreSQL (`django.db.backends.postgresql`); en AWS: Amazon RDS con TLS `verify-full` |
