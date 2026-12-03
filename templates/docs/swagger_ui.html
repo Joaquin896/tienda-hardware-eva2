@@ -1,0 +1,16 @@
+{% extends "drf_spectacular/swagger_ui.html" %}
+{% comment %}
+===============================================================================
+ docs/swagger_ui.html - Swagger UI de drf-spectacular + footer del alumno.
+ {{ block.super }} conserva todo el contenido original de Swagger y luego
+ se agrega el footer.
+===============================================================================
+{% endcomment %}
+{% block head %}
+{{ block.super }}
+<style>#footer-alumno { position: sticky; bottom: 0; z-index: 100; }</style>
+{% endblock %}
+{% block body %}
+{{ block.super }}
+{% include "_footer.html" %}
+{% endblock %}

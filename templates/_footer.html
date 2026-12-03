@@ -1,0 +1,12 @@
+{% comment %}
+===============================================================================
+ _footer.html - Footer con los DATOS DEL ALUMNO (requisito de la pauta)
+ Se incluye en: inicio (base.html), Swagger (/api/docs/), API navegable de
+ DRF y panel /admin/. La variable {{ alumno }} la entrega el context
+ processor tienda_hardware.context_processors.datos_alumno.
+===============================================================================
+{% endcomment %}
+<footer id="footer-alumno" style="background:#0f172a;color:#e2e8f0;text-align:center;padding:14px 10px;font:14px/1.5 system-ui,Segoe UI,Arial,sans-serif;border-top:3px solid #22c55e;">
+  <strong>{{ alumno.nombre }}</strong> &nbsp;|&nbsp; {{ alumno.seccion }} &nbsp;|&nbsp; Año {{ alumno.anio }}
+  <br><small>Desarrollo Backend · EVA-2 · Tienda de Hardware y Componentes PC (Django REST Framework + PostgreSQL)</small>
+</footer>

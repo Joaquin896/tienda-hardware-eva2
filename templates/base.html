@@ -1,0 +1,28 @@
+{% comment %}
+===============================================================================
+ base.html - Plantilla HTML base. Toda vista HTML propia la extiende y
+ hereda el footer con nombre, sección y año del alumno.
+===============================================================================
+{% endcomment %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Tienda de Hardware{% endblock %}</title>
+  <style>
+    body { margin:0; min-height:100vh; display:flex; flex-direction:column; font-family:system-ui,Segoe UI,Arial,sans-serif; background:#f1f5f9; color:#0f172a; }
+    main { flex:1; max-width:900px; margin:0 auto; padding:32px 20px; }
+    h1 { margin-top:0; }
+    .tarjetas { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+    .tarjeta { background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:16px; text-decoration:none; color:inherit; }
+    .tarjeta:hover { border-color:#22c55e; }
+    table { border-collapse:collapse; width:100%; background:#fff; }
+    td, th { border:1px solid #cbd5e1; padding:6px 10px; text-align:left; font-size:14px; }
+    code { background:#e2e8f0; padding:1px 5px; border-radius:4px; }
+  </style>
+</head>
+<body>
+  <main>{% block content %}{% endblock %}</main>
+  {% include "_footer.html" %}
+</body>
+</html>

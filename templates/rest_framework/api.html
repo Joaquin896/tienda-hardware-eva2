@@ -1,0 +1,11 @@
+{% extends "rest_framework/base.html" %}
+{% comment %}
+===============================================================================
+ rest_framework/api.html - API navegable de DRF (al abrir un endpoint en el
+ navegador) con el footer del alumno al final de la página.
+===============================================================================
+{% endcomment %}
+{% block script %}
+{{ block.super }}
+{% include "_footer.html" %}
+{% endblock %}
