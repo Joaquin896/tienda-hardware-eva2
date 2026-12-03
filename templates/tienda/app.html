@@ -1,0 +1,107 @@
+{% comment %}
+===============================================================================
+ tienda/app.html - FRONTEND WEB de la tienda (ruta /tienda/)
+-------------------------------------------------------------------------------
+ Página única (SPA sin frameworks). El HTML solo define el "esqueleto":
+ cabecera, contenedor de vistas, ventanas modales, monitor de la API y el
+ footer del alumno. El contenido lo dibuja tienda.js llamando a la API REST.
+ El CSS y el JS se incluyen como plantillas para no depender de
+ collectstatic (funcionan igual en local, en pruebas y en AWS).
+ Rutas internas (hash): #/catalogo  #/carro  #/ordenes  #/admin  #/estado
+===============================================================================
+{% endcomment %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tienda de Hardware · Frontend</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322c55e' stroke-width='2'><rect x='5' y='5' width='14' height='14' rx='2'/><rect x='9' y='9' width='6' height='6'/></svg>">
+  <style>{% include "tienda/tienda.css" %}</style>
+</head>
+<body>
+  <!-- ===================== CABECERA ===================== -->
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="marca" href="#/catalogo" aria-label="Inicio de la tienda">
+        <span class="logo"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></span>
+        <span><strong>Tienda de Hardware</strong><small>Componentes PC</small></span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#/catalogo" data-ruta="catalogo">Catálogo</a>
+        <a href="#/carro" data-ruta="carro">Carro <span class="badge" id="badge-carro" hidden>0</span></a>
+        <a href="#/ordenes" data-ruta="ordenes">Mis órdenes</a>
+        <a href="#/admin" data-ruta="admin" id="nav-admin" hidden>Administración</a>
+        <a href="#/estado" data-ruta="estado">Estado del sistema</a>
+      </nav>
+      <div class="sesion" id="sesion"></div>
+    </div>
+  </header>
+
+  <!-- ===================== VISTA ACTUAL ===================== -->
+  <main class="contenedor" id="vista" aria-live="polite"></main>
+
+  <!-- ===================== MODAL LOGIN / REGISTRO ===================== -->
+  <div class="modal" id="modal-login" hidden>
+    <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="titulo-login">
+      <button class="cerrar" data-cerrar aria-label="Cerrar">&times;</button>
+      <div class="pestanas">
+        <button class="activa" data-pestana="ingresar" id="titulo-login">Ingresar</button>
+        <button data-pestana="registro">Crear cuenta</button>
+      </div>
+      <form id="form-login" class="form">
+        <p class="muted" id="login-motivo">POST <code>/api/auth/login/</code> → tokens <b>access</b> y <b>refresh</b> con el claim <b>rol</b>.</p>
+        <label>Usuario <input name="username" autocomplete="username" required></label>
+        <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+        <div class="demo">Usuarios demo:
+          <button type="button" class="chip" data-demo="cliente1">cliente1</button>
+          <button type="button" class="chip" data-demo="cliente2">cliente2</button>
+          <button type="button" class="chip chip-admin" data-demo="admin_ti">admin_ti</button>
+        </div>
+        <div class="alerta" hidden></div>
+        <button class="btn btn-primario btn-bloque" type="submit">Ingresar</button>
+      </form>
+      <form id="form-registro" class="form" hidden>
+        <p class="muted">POST <code>/api/auth/registro/</code> → el rol siempre queda en <b>CLIENTE</b>.</p>
+        <div class="fila2">
+          <label>Nombre <input name="first_name"></label>
+          <label>Apellido <input name="last_name"></label>
+        </div>
+        <label>Usuario <input name="username" required autocomplete="username"></label>
+        <label>Email <input name="email" type="email"></label>
+        <label>Contraseña <input name="password" type="password" required autocomplete="new-password" minlength="8"></label>
+        <div class="alerta" hidden></div>
+        <button class="btn btn-primario btn-bloque" type="submit">Crear cuenta e ingresar</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL TOKEN JWT ===================== -->
+  <div class="modal" id="modal-jwt" hidden>
+    <div class="modal-caja ancho" role="dialog" aria-modal="true" aria-labelledby="titulo-jwt">
+      <button class="cerrar" data-cerrar aria-label="Cerrar">&times;</button>
+      <h2 id="titulo-jwt">Mi token JWT</h2>
+      <div id="jwt-contenido"></div>
+    </div>
+  </div>
+
+  <!-- ===================== AVISOS Y MONITOR ===================== -->
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+
+  <button class="monitor-boton" id="monitor-boton" title="Peticiones HTTP reales hechas a la API">
+    <span class="punto"></span> Monitor API <b id="monitor-n">0</b>
+  </button>
+  <aside class="monitor" id="monitor" hidden>
+    <div class="monitor-cab">
+      <strong>Monitor de la API</strong>
+      <span class="muted">cada petición real que hace esta página</span>
+      <button class="btn btn-mini" id="monitor-limpiar">Limpiar</button>
+      <button class="cerrar" id="monitor-cerrar" aria-label="Cerrar">&times;</button>
+    </div>
+    <ol class="monitor-lista" id="monitor-lista"></ol>
+  </aside>
+
+  {% include "_footer.html" %}
+
+  <script>{% include "tienda/tienda.js" %}</script>
+</body>
+</html>

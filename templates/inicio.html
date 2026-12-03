@@ -4,17 +4,21 @@
 <h1>🖥️ Tienda de Hardware y Componentes PC</h1>
 <p>Backend REST con <strong>Django REST Framework</strong>, <strong>PostgreSQL</strong> y autenticación <strong>JWT por roles</strong>.</p>
 
+<p><a href="{% url 'tienda' %}" style="display:inline-block;background:#16a34a;color:#fff;padding:12px 20px;border-radius:10px;font-weight:700;text-decoration:none;">🛍️ Abrir la tienda (frontend que consume la API)</a></p>
+
 <div class="tarjetas">
+  <a class="tarjeta" href="{% url 'tienda' %}"><h3>🛍️ Frontend</h3><p>Catálogo, carro, órdenes y panel admin en <code>/tienda/</code></p></a>
   <a class="tarjeta" href="{% url 'swagger-ui' %}"><h3>📘 Swagger</h3><p>Documentación interactiva OpenAPI en <code>/api/docs/</code></p></a>
   <a class="tarjeta" href="{% url 'api-raiz' %}"><h3>🔌 API</h3><p>Índice de endpoints en <code>/api/</code></p></a>
   <a class="tarjeta" href="{% url 'producto-list' %}"><h3>🛒 Catálogo</h3><p>Productos públicos en <code>/api/productos/</code></p></a>
   <a class="tarjeta" href="{% url 'admin:index' %}"><h3>⚙️ Admin</h3><p>Panel de administración Django</p></a>
+  <a class="tarjeta" href="{% url 'salud' %}"><h3>💚 Salud</h3><p>API + PostgreSQL en <code>/api/salud/</code></p></a>
 </div>
 
 <h2>Matriz de roles y permisos</h2>
 <table>
   <tr><th>Rol</th><th>Endpoints</th></tr>
-  <tr><td>Público</td><td>GET /api/productos/ · GET /api/categorias/ · POST /api/auth/login/ · POST /api/auth/registro/</td></tr>
+  <tr><td>Público</td><td>GET /api/productos/ · GET /api/categorias/ · GET /api/salud/ · POST /api/auth/login/ · POST /api/auth/registro/</td></tr>
   <tr><td>Cliente (JWT)</td><td>GET/POST/DELETE /api/carro/ · POST /api/ordenes/checkout/ · POST /api/ordenes/{id}/pagar/ · GET /api/mis-ordenes/</td></tr>
   <tr><td>Administrador de TI (JWT rol=ADMIN)</td><td>POST/PUT/PATCH/DELETE /api/productos/ y /api/categorias/ · GET /api/ordenes/ · PATCH /api/ordenes/{id}/estado/</td></tr>
 </table>

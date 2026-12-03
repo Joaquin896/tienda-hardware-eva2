@@ -7,13 +7,31 @@ Proyecto 1 (Retail). Backend con **Django REST Framework + PostgreSQL**, autenti
 
 | | |
 |---|---|
-| Demo en AWS | http://184.194.147.128/ · Swagger: http://184.194.147.128/api/docs/ (disponible mientras el Learner Lab está iniciado) |
+| Demo en AWS | Tienda (frontend): http://184.194.147.128/tienda/ · Swagger: http://184.194.147.128/api/docs/ (disponible mientras el Learner Lab está iniciado) |
 | Usuarios demo | `admin_ti` (Administrador de TI) · `cliente1`, `cliente2` (Cliente). Contraseñas en AWS SSM `/tienda/seed_*_password` |
 | Proyecto Django | `tienda_hardware` |
 | Apps | `usuarios` (rol + JWT) · `catalogo` (categorías/productos) · `carro` (carro persistente) · `ordenes` (checkout, pago, estados) |
 | Base de datos | PostgreSQL (`django.db.backends.postgresql`); en AWS: Amazon RDS con TLS `verify-full` |
 | Documentación | `/api/docs/` (Swagger) · `/api/redoc/` · `/api/schema/` |
-| Footer alumno | `templates/_footer.html` (inicio, Swagger, API navegable y admin) |
+| Frontend web | `/tienda/`: HTML + JavaScript (sin frameworks) que consume **la misma API** con JWT: catálogo con filtros, carro, checkout, pago, órdenes, panel ADMIN, estado del sistema y monitor de peticiones |
+| Salud | `GET /api/salud/` (público): ejecuta `SELECT version()` en PostgreSQL y devuelve versión, latencia y conteos |
+| Footer alumno | `templates/_footer.html` (inicio, tienda, Swagger, API navegable y admin) |
+
+## Frontend (`/tienda/`)
+
+Página única en `templates/tienda/` (`app.html` + `tienda.css` + `tienda.js`). No accede a la base de datos:
+todo lo hace con `fetch()` contra la API y el header `Authorization: Bearer <access>`.
+
+| Sección | Qué demuestra | Endpoints que usa |
+|---|---|---|
+| Catálogo | Lectura pública, django-filter, búsqueda, orden y paginación (muestra la URL consultada) | `GET /api/productos/?…`, `GET /api/categorias/` |
+| Ingresar / JWT | Login, registro, claims `rol`/`username`/`es_admin`, renovación automática con refresh, logout con lista negra | `/api/auth/login/`, `/refresh/`, `/registro/`, `/logout/` |
+| Carro | Carro persistente en PostgreSQL (sobrevive al logout), cambiar cantidades, vaciar | `/api/carro/`, `/api/carro/items/{id}/` |
+| Mis órdenes | Checkout con precio congelado, pago transaccional, error 409 con detalle de stock | `/api/ordenes/checkout/`, `/api/ordenes/{id}/pagar/`, `/api/mis-ordenes/` |
+| Administración (ADMIN) | KPIs, cambio de estados, inventario (precio/stock/activo), alta de productos y categorías | `/api/ordenes/`, `/api/ordenes/{id}/estado/`, `/api/productos/`, `/api/categorias/` |
+| Estado del sistema | Salud de API + PostgreSQL y pruebas en vivo de permisos (401/403, token adulterado) | `/api/salud/` y otros |
+
+El botón **Monitor API** lista cada petición real (método, ruta, status y tiempo) con su respuesta JSON.
 
 ## Modelo de datos
 
@@ -30,7 +48,7 @@ Usuario 1 ── N Orden (estado: PENDIENTE | PAGADO | ENTREGADO | CANCELADO) 1 
 
 | Rol | Endpoints |
 |---|---|
-| Público | `GET /api/productos/`, `GET /api/categorias/`, `POST /api/auth/login/`, `POST /api/auth/registro/` |
+| Público | `GET /api/productos/`, `GET /api/categorias/`, `GET /api/salud/`, `POST /api/auth/login/`, `POST /api/auth/registro/` |
 | Cliente (JWT) | `GET/POST/DELETE /api/carro/`, `PATCH/DELETE /api/carro/items/{id}/`, `POST /api/ordenes/checkout/`, `POST /api/ordenes/{id}/pagar/`, `GET /api/mis-ordenes/` |
 | Administrador de TI (claim `rol=ADMIN`) | `POST/PUT/PATCH/DELETE /api/productos/` y `/api/categorias/`, `GET /api/ordenes/`, `PATCH /api/ordenes/{id}/estado/` |
 
@@ -59,7 +77,7 @@ copy .env.example .env                               # completar credenciales de
 python manage.py migrate
 python manage.py cargar_demo                         # usuarios admin_ti / cliente1 / cliente2 + catálogo
 python manage.py runserver
-python manage.py test                                # 27 pruebas sobre PostgreSQL
+python manage.py test                                # 30 pruebas sobre PostgreSQL
 ```
 
 ## Despliegue en AWS (CloudShell)
