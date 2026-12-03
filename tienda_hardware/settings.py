@@ -47,7 +47,7 @@ CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 # tienda_hardware.context_processors.datos_alumno.
 # -----------------------------------------------------------------------------
 ALUMNO = {
-    "nombre": os.getenv("ALUMNO_NOMBRE", "Joaquín Figueroa"),
+    "nombre": os.getenv("ALUMNO_NOMBRE", "Joaquin Alfredo Figueroa Aguilera"),
     "seccion": os.getenv("ALUMNO_SECCION", "IEC-N4-C1"),
     "anio": os.getenv("ALUMNO_ANIO", "2026"),
 }
