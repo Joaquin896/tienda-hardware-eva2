@@ -37,7 +37,7 @@ secreto /tienda/django_secret_key "$(nuevo 60)"
 secreto /tienda/seed_admin_password "Admin-$(nuevo 10)"
 secreto /tienda/seed_cliente_password "Cliente-$(nuevo 10)"
 texto /tienda/alumno_nombre "${ALUMNO_NOMBRE:-Joaquin Figueroa}"
-texto /tienda/alumno_seccion "${ALUMNO_SECCION:-Seccion por completar}"
+texto /tienda/alumno_seccion "${ALUMNO_SECCION:-IEC-N4-C1}"
 texto /tienda/alumno_anio "${ALUMNO_ANIO:-2026}"
 
 # --- 2. Security Groups: EC2 (80 público) y RDS (5432 solo desde la EC2) --------
