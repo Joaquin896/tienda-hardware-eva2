@@ -28,7 +28,7 @@ id tienda &>/dev/null || useradd --system --shell /usr/sbin/nologin --home-dir "
 
 # --- 2. Secretos desde SSM Parameter Store --------------------------------------
 param() { aws ssm get-parameter --region "$REGION" --with-decryption --name "$1" --query Parameter.Value --output text; }
-RDS_MASTER_PASSWORD=$(param /fitlife/db_password)
+RDS_MASTER_PASSWORD=$(param "${RDS_MASTER_PARAM:-/tienda/rds_master_password}")
 DB_PASSWORD=$(param /tienda/db_password)
 SECRET_KEY=$(param /tienda/django_secret_key)
 SEED_ADMIN=$(param /tienda/seed_admin_password)

@@ -10,56 +10,71 @@
 #   Internet --HTTP:80--> EC2 Ubuntu (Nginx -> Gunicorn -> Django/DRF)
 #                              |  TLS verify-full, puerto 5432
 #                              v
-#                         Amazon RDS PostgreSQL (privada, reutiliza fitlife-db
-#                         con una base y un rol propios: tienda_hardware / tienda_app)
+#                         Amazon RDS PostgreSQL 16 "tienda-db" (privada, cifrada).
+#                         Base tienda_hardware y rol propio tienda_app.
 # Secretos en SSM Parameter Store (SecureString). Idempotente.
 # =============================================================================
 set -euo pipefail
 export AWS_DEFAULT_REGION=us-east-1 AWS_PAGER=""
 REPO_URL="${REPO_URL:-https://github.com/Joaquin896/tienda-hardware-eva2.git}"
-DB_ID="${DB_ID:-fitlife-db}"
+DB_ID="${DB_ID:-tienda-db}"
+RDS_MASTER_PARAM="${RDS_MASTER_PARAM:-/tienda/rds_master_password}"
 NOMBRE=tienda-hardware-eva2
 log() { echo -e "\n\033[1;32m==> $*\033[0m"; }
 
 VPC_ID=$(aws ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)
 
-# --- 1. RDS PostgreSQL (debe estar disponible) ----------------------------------
-log "RDS $DB_ID"
-ESTADO=$(aws rds describe-db-instances --db-instance-identifier "$DB_ID" --query 'DBInstances[0].DBInstanceStatus' --output text)
-[ "$ESTADO" = "stopped" ] && aws rds start-db-instance --db-instance-identifier "$DB_ID" >/dev/null
-aws rds wait db-instance-available --db-instance-identifier "$DB_ID"
-read -r DB_HOST RDS_MASTER_USER SG_RDS < <(aws rds describe-db-instances --db-instance-identifier "$DB_ID" \
-  --query 'DBInstances[0].[Endpoint.Address,MasterUsername,VpcSecurityGroups[0].VpcSecurityGroupId]' --output text)
-echo "endpoint=$DB_HOST usuario_maestro=$RDS_MASTER_USER sg=$SG_RDS"
-
-# --- 2. Security Group de la EC2 + regla en el SG de RDS ------------------------
-log "Security Groups"
-SG_EC2=$(aws ec2 describe-security-groups --filters Name=group-name,Values=tienda-ec2-sg Name=vpc-id,Values="$VPC_ID" \
-  --query 'SecurityGroups[0].GroupId' --output text)
-if [ "$SG_EC2" = "None" ]; then
-  SG_EC2=$(aws ec2 create-security-group --group-name tienda-ec2-sg --vpc-id "$VPC_ID" \
-    --description "Tienda Hardware EVA2: HTTP publico" --query GroupId --output text)
-fi
-aws ec2 authorize-security-group-ingress --group-id "$SG_EC2" --ip-permissions \
-  'IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=0.0.0.0/0,Description="HTTP API"}]' >/dev/null 2>&1 || true
-aws ec2 authorize-security-group-ingress --group-id "$SG_RDS" --ip-permissions \
-  "IpProtocol=tcp,FromPort=5432,ToPort=5432,UserIdGroupPairs=[{GroupId=$SG_EC2,Description=\"PostgreSQL desde EC2 tienda\"}]" >/dev/null 2>&1 || true
-echo "sg_ec2=$SG_EC2 (80 abierto) -> sg_rds=$SG_RDS (5432 solo desde sg_ec2)"
-
-# --- 3. Secretos y parámetros en SSM --------------------------------------------
+# --- 1. Secretos y parámetros en SSM --------------------------------------------
 log "Parametros SSM /tienda/*"
 nuevo() { openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
 secreto() { aws ssm get-parameter --name "$1" >/dev/null 2>&1 || \
   aws ssm put-parameter --name "$1" --type SecureString --value "$2" --description "Tienda EVA2" >/dev/null; }
 texto() { aws ssm get-parameter --name "$1" >/dev/null 2>&1 || \
   aws ssm put-parameter --name "$1" --type String --value "$2" --description "Tienda EVA2" >/dev/null; }
-secreto /tienda/db_password "$(nuevo 24)"
+secreto "$RDS_MASTER_PARAM" "$(nuevo 24)"
 secreto /tienda/django_secret_key "$(nuevo 60)"
 secreto /tienda/seed_admin_password "Admin-$(nuevo 10)"
 secreto /tienda/seed_cliente_password "Cliente-$(nuevo 10)"
 texto /tienda/alumno_nombre "${ALUMNO_NOMBRE:-Joaquin Figueroa}"
 texto /tienda/alumno_seccion "${ALUMNO_SECCION:-Seccion por completar}"
 texto /tienda/alumno_anio "${ALUMNO_ANIO:-2026}"
+
+# --- 2. Security Groups: EC2 (80 público) y RDS (5432 solo desde la EC2) --------
+log "Security Groups"
+sg() {  # nombre descripcion
+  local id
+  id=$(aws ec2 describe-security-groups --filters Name=group-name,Values="$1" Name=vpc-id,Values="$VPC_ID" \
+    --query 'SecurityGroups[0].GroupId' --output text)
+  [ "$id" = "None" ] && id=$(aws ec2 create-security-group --group-name "$1" --vpc-id "$VPC_ID" \
+    --description "$2" --query GroupId --output text)
+  echo "$id"
+}
+SG_EC2=$(sg tienda-ec2-sg "Tienda Hardware EVA2: HTTP publico")
+SG_RDS=$(sg tienda-rds-sg "Tienda Hardware EVA2: PostgreSQL solo desde la EC2")
+aws ec2 authorize-security-group-ingress --group-id "$SG_EC2" --ip-permissions \
+  'IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=0.0.0.0/0,Description="HTTP API"}]' >/dev/null 2>&1 || true
+aws ec2 authorize-security-group-ingress --group-id "$SG_RDS" --ip-permissions \
+  "IpProtocol=tcp,FromPort=5432,ToPort=5432,UserIdGroupPairs=[{GroupId=$SG_EC2,Description=\"PostgreSQL desde EC2 tienda\"}]" >/dev/null 2>&1 || true
+echo "sg_ec2=$SG_EC2 (80 abierto) -> sg_rds=$SG_RDS (5432 solo desde sg_ec2)"
+
+# --- 3. RDS PostgreSQL (se crea si no existe; tarda 5-10 min) -------------------
+log "RDS $DB_ID"
+if ! aws rds describe-db-instances --db-instance-identifier "$DB_ID" >/dev/null 2>&1; then
+  aws rds create-db-instance --db-instance-identifier "$DB_ID" \
+    --engine postgres --engine-version 16 --db-instance-class db.t3.micro \
+    --allocated-storage 20 --storage-type gp3 --storage-encrypted \
+    --master-username tienda_admin \
+    --master-user-password "$(aws ssm get-parameter --name "$RDS_MASTER_PARAM" --with-decryption --query Parameter.Value --output text)" \
+    --vpc-security-group-ids "$SG_RDS" --no-publicly-accessible \
+    --backup-retention-period 1 --tags Key=Proyecto,Value=EVA2 >/dev/null
+fi
+ESTADO=$(aws rds describe-db-instances --db-instance-identifier "$DB_ID" --query 'DBInstances[0].DBInstanceStatus' --output text)
+[ "$ESTADO" = "stopped" ] && aws rds start-db-instance --db-instance-identifier "$DB_ID" >/dev/null
+echo "Esperando a que RDS este disponible..."
+aws rds wait db-instance-available --db-instance-identifier "$DB_ID"
+read -r DB_HOST RDS_MASTER_USER < <(aws rds describe-db-instances --db-instance-identifier "$DB_ID" \
+  --query 'DBInstances[0].[Endpoint.Address,MasterUsername]' --output text)
+echo "endpoint=$DB_HOST usuario_maestro=$RDS_MASTER_USER"
 
 # --- 4. IP elástica (dirección fija para la demo) -------------------------------
 log "IP elastica"
@@ -81,7 +96,7 @@ if [ "$EC2_ID" = "None" ]; then
   cat > /tmp/tienda-userdata.sh <<UD
 #!/bin/bash
 export HOME=/root PATH=\$PATH:/snap/bin AWS_REGION=us-east-1
-export DB_HOST=$DB_HOST RDS_MASTER_USER=$RDS_MASTER_USER PUBLIC_IP=$PUBLIC_IP
+export DB_HOST=$DB_HOST RDS_MASTER_USER=$RDS_MASTER_USER RDS_MASTER_PARAM=$RDS_MASTER_PARAM PUBLIC_IP=$PUBLIC_IP
 apt-get update -y && apt-get install -y git
 git clone $REPO_URL /opt/tienda
 bash /opt/tienda/deploy/ec2_instalar.sh
@@ -103,6 +118,7 @@ EC2_ID=$EC2_ID
 PUBLIC_IP=$PUBLIC_IP
 DB_HOST=$DB_HOST
 RDS_MASTER_USER=$RDS_MASTER_USER
+RDS_MASTER_PARAM=$RDS_MASTER_PARAM
 SG_EC2=$SG_EC2
 SG_RDS=$SG_RDS
 EST

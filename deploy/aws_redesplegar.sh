@@ -13,7 +13,7 @@ export AWS_DEFAULT_REGION=us-east-1 AWS_PAGER=""
 cat > /tmp/tienda-cmd.json <<JSON
 {"commands":[
  "export HOME=/root PATH=\$PATH:/snap/bin AWS_REGION=us-east-1",
- "export DB_HOST=$DB_HOST RDS_MASTER_USER=$RDS_MASTER_USER PUBLIC_IP=$PUBLIC_IP",
+ "export DB_HOST=$DB_HOST RDS_MASTER_USER=$RDS_MASTER_USER RDS_MASTER_PARAM=$RDS_MASTER_PARAM PUBLIC_IP=$PUBLIC_IP",
  "git config --global --add safe.directory /opt/tienda",
  "cd /opt/tienda && git fetch -q origin && git reset -q --hard origin/main",
  "bash /opt/tienda/deploy/ec2_instalar.sh > /tmp/redeploy.log 2>&1; tail -4 /tmp/redeploy.log"
