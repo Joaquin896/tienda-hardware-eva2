@@ -32,6 +32,7 @@ secreto() { aws ssm get-parameter --name "$1" >/dev/null 2>&1 || \
 texto() { aws ssm get-parameter --name "$1" >/dev/null 2>&1 || \
   aws ssm put-parameter --name "$1" --type String --value "$2" --description "Tienda EVA2" >/dev/null; }
 secreto "$RDS_MASTER_PARAM" "$(nuevo 24)"
+secreto /tienda/db_password "$(nuevo 24)"
 secreto /tienda/django_secret_key "$(nuevo 60)"
 secreto /tienda/seed_admin_password "Admin-$(nuevo 10)"
 secreto /tienda/seed_cliente_password "Cliente-$(nuevo 10)"
